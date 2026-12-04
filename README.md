@@ -1,0 +1,100 @@
+# YouTube Automation Studio — Backend version (Vercel, $0)
+
+Visitors open the link, type a topic, press Generate — **no API key, no sign-up, no friction**.
+Your Gemini key stays secret on the server. It is never in the code, never in the browser, never in GitHub.
+
+Everything here is **$0 only**:
+- **Vercel Hobby** — free tier, no card required.
+- **Gemini free tier** — `gemini-2.5-flash`, no card required.
+- No database, no auth service, no paid add-ons, no extra npm packages.
+
+## What is in this folder
+
+| File | What it does |
+|---|---|
+| `public/index.html` | The whole site: 8 experts, pipeline, upload checklist, EN/ES/UR, thumbnail mock-up. No key input anywhere. Calls `POST /api/generate`. |
+| `api/generate.js` | Vercel Serverless Function. Holds the 8 expert rulebooks, calls Gemini with the server key, and returns the text. Rate-limits visitors to protect the free quota. |
+| `vercel.json` | Minimal Vercel config. |
+| `package.json` | Minimal, zero dependencies. |
+| `.gitignore` | Blocks `.env`, `.env.local`, `node_modules`, `.vercel` from ever being committed. |
+
+## How it works (in plain words)
+
+1. A visitor types a topic and picks an expert.
+2. Their browser sends only the topic to `/api/generate` on your server.
+3. The server adds the expert's rulebook (e.g. Script Writer: chapters from 00:00, scene prompts; Thumbnail Artist: max 3 elements, text = type + amount) and sends it to Gemini.
+4. Gemini writes fresh output for that exact topic. The server sends the text back. The key never leaves the server.
+
+**Rate limit (protects your free quota):** 5 generations per visitor per day, max 10 per hour. If a visitor hits the limit, they see a friendly message and the page falls back to its built-in template version. The limit is in-memory, so it resets when Vercel cold-starts a new function — that is fine for a free v1.
+
+## Deploy — step by step (about 15 minutes)
+
+### Step 1 — Get your free Gemini key (you already have one — reuse it)
+1. Go to Google AI Studio (aistudio.google.com), sign in with Google.
+2. Click **Get API key → Create API key** (name: `Gemini API Key`, project: `Default Gemini Project`).
+3. Copy the key and keep it private, like a password. **Do NOT paste it in chat, in a file, or in GitHub.** You will paste it only once, inside the Vercel dashboard in Step 4.
+
+### Step 2 — Create a free Vercel account
+1. Go to vercel.com and click **Sign Up**.
+2. Choose **Continue with GitHub** and sign in as **Ali-Quli**. This is free — Vercel Hobby asks for no card.
+3. If Vercel asks to install its GitHub app, allow it for the repo you create in Step 3.
+
+### Step 3 — Push these files to a new GitHub repo
+1. On GitHub (github.com/Ali-Quli), click **+ → New repository**.
+2. Repository name: `youtube-automation-studio-app` (keep it different from the demo repo `youtube-automation-studio-demo`).
+3. Choose **Public**, tick **Add a README file** if you like, **License: None**, **.gitignore: None** (this project already has its own `.gitignore`).
+4. Click **Create repository**.
+5. Upload these files: click **Add file → Upload files** and drag in `public/`, `api/`, `vercel.json`, `package.json`, `.gitignore`, and this `README.md`. Click **Commit changes**.
+6. Check the repo contains `api/generate.js` and `public/index.html` at the top level — not inside an extra folder. If they are inside a folder, Vercel will not find them.
+
+### Step 4 — Import the project in Vercel
+1. In Vercel, click **Add New → Project**.
+2. Pick the repo `youtube-automation-studio-app` and click **Import**.
+3. Leave Framework Preset as **Other** (there is no build step — the site is static HTML + one function).
+4. **Before you click Deploy, add the secret key:**
+   - Open **Environment Variables**.
+   - Name: `GEMINI_API_KEY`
+   - Value: paste your free Gemini key from Step 1.
+   - Click **Add**. The key is stored encrypted by Vercel and is never shown in the code or the site.
+5. Click **Deploy**. Wait 1–2 minutes.
+
+### Step 5 — Test it
+1. Open your new link — it will look like `https://youtube-automation-studio-app.vercel.app`.
+2. Leave the topic as the default (Enron) or type your own, pick **Script Writer**, press **Generate with AI**.
+3. You should see fresh Gemini output in 10–30 seconds, labelled "Written by Gemini for: ...".
+4. Try **Thumbnail Artist** (check the 1280×720 mock-up draws) and **Title & Hook Smith**.
+5. If you see the template version instead, check Step 4: the most common cause is the environment variable name being wrong — it must be exactly `GEMINI_API_KEY`. After fixing it, go to **Deployments → … → Redeploy**.
+
+### Step 6 — Share it
+Share the `*.vercel.app` link. Visitors need nothing — no key, no account.
+
+## Free limits — what to expect
+
+- **Vercel Hobby (free):** 100 GB bandwidth/month, 100 serverless invocations/day on the free tier as published by Vercel (limits change — check your Vercel dashboard). Plenty for sharing with a small audience, not for thousands of users a day.
+- **Gemini free tier:** free use of `gemini-2.5-flash` with per-project caps shown in AI Studio. When the quota runs out, visitors get a friendly "quota used up" message and the template version — the site never shows a raw error page.
+- **If traffic grows:** first, lower the daily limit in `api/generate.js` (change `5` to a smaller number). Later, either add a paid Gemini tier (you pay only for what is used) or switch heavy users to BYOK. Do not put a key in public code to work around a limit.
+
+## Custom domain later (free on Vercel)
+
+When you buy a domain (~$11/year, you buy it yourself — I never buy domains):
+1. In Vercel, open your project → **Settings → Domains**, add your domain.
+2. At your domain registrar, add the DNS records Vercel shows you (an A record and/or CNAME).
+3. Vercel gives you free HTTPS automatically. Your `vercel.app` link keeps working too.
+
+## Troubleshooting
+
+| Problem | Fix |
+|---|---|
+| Template version shows, not Gemini | `GEMINI_API_KEY` missing or misspelled in Vercel → Environment Variables. Redeploy after fixing. |
+| "Server AI key was rejected (400/403)" | The key is wrong or was revoked. Create a fresh key in AI Studio and replace it in Vercel. |
+| "Daily limit reached" | You or a visitor hit 5/day. Wait until tomorrow, or lower/raise the limit in `api/generate.js`. |
+| "Quota used up" from Gemini (429) | Free Gemini quota for the day is used. Wait, or use the template version. |
+| 404 on the site | Files are in a subfolder in the repo, or `public/index.html` is missing. Move them to the repo root. |
+| Vercel says "No framework detected" | That is fine — choose **Other** and Deploy. |
+
+## Security checklist (do this, do not skip it)
+
+- [ ] No API key is in any file in this repo. Search the repo for the key — there should be zero matches.
+- [ ] `.env` is in `.gitignore` and you never commit one.
+- [ ] The key is only in Vercel → Settings → Environment Variables.
+- [ ] The repo is public but contains no secrets — anyone can read the code safely.

@@ -1,0 +1,8 @@
+# Secrets — NEVER commit an API key
+.env
+.env.local
+.env*.local
+
+# Vercel + Node
+.vercel
+node_modules/

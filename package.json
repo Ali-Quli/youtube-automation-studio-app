@@ -1,0 +1,1 @@
+{"description":"YouTube Automation Studio — 8 AI experts for faceless channels. Free Vercel + free Gemini backend, no key needed for visitors.","engines":{"node":">=18"},"name":"youtube-automation-studio-app","private":true,"scripts":{"start":"npx vercel dev"},"type":"module","version":"1.0.0"}
