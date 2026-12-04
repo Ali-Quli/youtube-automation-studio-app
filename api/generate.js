@@ -1,6 +1,10 @@
 // YouTube Automation Studio — Vercel Serverless Function
 // POST /api/generate
-// $0 ONLY: Vercel Hobby (free) + Gemini free tier (gemini-2.5-flash).
+// $0 ONLY: Vercel Hobby (free) + Gemini free tier (gemini-3.5-flash-lite).
+// NOTE 2026-12-04: gemini-2.5-flash was retired by Google on 2026-12-01 and
+// returns 404 for new keys/projects. Replaced with gemini-3.5-flash-lite,
+// Google's own redirect target for 2.5-flash. Temperature removed: Gemini
+// 3.x models deprecate temperature and can reject it with 400.
 // No database, no auth, no paid add-ons, no extra npm dependencies.
 //
 // SECURITY — read this before touching this file:
@@ -213,7 +217,7 @@ export default async function handler(req, res) {
 
   try {
     const r = await fetch(
-      'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent',
+      'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent',
       {
         method: 'POST',
         headers: {
@@ -223,7 +227,7 @@ export default async function handler(req, res) {
         body: JSON.stringify({
           systemInstruction: { parts: [{ text: expert.system }] },
           contents: [{ parts: [{ text: userPrompt }] }],
-          generationConfig: { temperature: 0.8, maxOutputTokens: expert.maxTokens }
+          generationConfig: { maxOutputTokens: expert.maxTokens }
         })
       }
     );
