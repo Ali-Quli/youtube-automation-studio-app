@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>YouTube Automation Studio - 8 AI Experts, No Key Needed</title>
-<meta name="description" content="YouTube Automation Studio gives faceless channels a team of 8 AI experts. Type a topic, get work you can use. No API key, no sign-up.">
+<meta name="description" content="YouTube Automation Studio gives any YouTube channel a team of 8 AI experts. Type a topic, get work you can use. No API key, no sign-up.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;700;900&family=Bebas+Neue&display=swap" rel="stylesheet">
@@ -55,9 +55,9 @@ footer{background:var(--dark);color:#fff;padding:28px 0;margin-top:20px}
 <header class="hero"><div class="wrap">
 <span class="badge">ON AIR - LIVE AI</span>
 <h1><span class="out">ONE STUDIO.</span><br><span class="under">EIGHT SPECIALISTS.</span><br>NO KEY NEEDED.</h1>
-<p class="lede">YouTube Automation Studio gives faceless channels a team of expert profiles - a <b>Script Writer</b>, a <b>Thumbnail Artist</b>, an <b>SEO Expert</b> and five more - each trained on one job and one set of rules. Pick an expert, enter a topic, get work you can use.</p>
+<p class="lede">YouTube Automation Studio gives any YouTube channel a team of expert profiles - a <b>Script Writer</b>, a <b>Thumbnail Artist</b>, an <b>SEO Expert</b> and five more - each with one job and one set of rules. Pick an expert, pick your niche, enter a topic, get work you can use.</p>
 <p class="lede"><b>No API key. No sign-up.</b> Just type a topic and press Generate. The AI runs on the server, free for you to try - 5 generations per day, so the free quota lasts for everyone.</p>
-<span class="pill">8 EXPERTS</span><span class="pill">6 PIPELINE STAGES</span><span class="pill">EN / ES / UR</span><span class="pill">$0 TO TRY</span>
+<span class="pill">8 EXPERTS</span><span class="pill">11 NICHES</span><span class="pill">6 PIPELINE STAGES</span><span class="pill">EN / ES / UR</span><span class="pill">$0 TO TRY</span>
 </div></header>
 <div class="marquee"><span>SCRIPT WRITER - THUMBNAIL ARTIST - SEO EXPERT - TITLE &amp; HOOK SMITH - RESEARCHER - IDEA FINDER - SHORTS CUTTER - ANALYTICS DOCTOR - &nbsp;</span></div>
 <main class="wrap">
@@ -72,26 +72,35 @@ footer{background:var(--dark);color:#fff;padding:28px 0;margin-top:20px}
 <label for="expert">Expert</label>
 <select id="expert"></select>
 <label for="topic">Video topic</label>
-<input id="topic" placeholder="e.g. Enron - the $63 billion accounting fraud" value="Enron - the $63 billion accounting fraud">
-<label for="keyNumber">Key number / amount (if there is one)</label>
-<input id="keyNumber" placeholder="e.g. $63 billion" value="$63 billion">
+<input id="topic" maxlength="200" placeholder="e.g. 15-minute garlic butter chicken pasta">
+<p class="small">Try an example: <a href="#" onclick="fillExample('15-minute garlic butter chicken pasta','cooking','15 min');return false;">cooking</a> &middot; <a href="#" onclick="fillExample('30-day beginner home workout, no equipment','fitness','30 days');return false;">fitness</a> &middot; <a href="#" onclick="fillExample('Pixel 10 vs iPhone 17 camera test','tech','');return false;">tech review</a> &middot; <a href="#" onclick="fillExample('I survived 100 days in Hardcore Minecraft','gaming','100 days');return false;">gaming</a> &middot; <a href="#" onclick="fillExample('How I budget $2,000 a month in 2026','finance','$2,000');return false;">finance</a></p>
+<label for="keyNumber">Key number / amount (optional - time, price, days, or amount, if your video has one)</label>
+<input id="keyNumber" maxlength="60" placeholder="e.g. 15 min, $500, 30 days - leave blank if none">
 <div class="two">
 <div><label for="niche">Channel niche</label>
-<select id="niche"><option value="crime">Crime / Scam documentary</option><option value="finance">Finance</option><option value="documentary">Documentary</option><option value="business">Business</option><option value="history">History</option><option value="tech">Tech / AI</option><option value="true-crime">True Crime</option><option value="scam">Scam Stories</option></select></div>
+<select id="niche" onchange="onNicheChange()"><option value="general">General / Any channel</option><option value="crime-scam">Crime / Scam documentary</option><option value="finance">Personal finance (legit)</option><option value="cooking">Cooking / Food</option><option value="fitness">Fitness / Health</option><option value="tech">Tech review</option><option value="gaming">Gaming</option><option value="education">Education / How-to</option><option value="business">Business / Entrepreneurship</option><option value="history">History / Documentary</option><option value="travel">Travel / Vlog</option><option value="custom">Other / Custom niche</option></select></div>
 <div><label for="language">Language</label>
 <select id="language"><option value="en">English</option><option value="es">Espanol</option><option value="ur">Urdu</option></select></div>
 </div>
+<div id="customNicheRow" style="display:none"><label for="customNiche">Your niche (free text)</label>
+<input id="customNiche" maxlength="60" placeholder="e.g. Gardening, Beauty, DIY woodworking, Pets"></div>
+<div class="two">
+<div><label for="channelStyle">Channel style</label>
+<select id="channelStyle"><option value="auto">Auto - let the niche decide</option><option value="Faceless">Faceless</option><option value="On-camera">On-camera</option><option value="Mixed">Mixed (presenter + B-roll)</option><option value="Animated">Animated</option></select></div>
+<div><label for="tone">Tone</label>
+<select id="tone"><option value="auto">Auto - from the niche</option><option>Calm</option><option>Energetic</option><option>Funny</option><option>Motivational</option><option>Warm</option><option>Serious</option></select></div>
+</div>
 <div class="two">
 <div><label for="length">Video length</label>
-<select id="length"><option>10 min</option><option>5 min</option><option>15 min</option><option>20 min</option></select></div>
+<select id="length"><option>10 min</option><option>5 min</option><option>15 min</option><option>20 min</option><option>60 seconds</option><option>30 seconds</option></select></div>
 <div><label for="trigger">Lead trigger</label>
-<select id="trigger"><option value="auto">Auto - pick the strongest</option><option>Fear</option><option>Greed</option><option>Curiosity</option></select></div>
+<select id="trigger"><option value="auto">Auto - pick the strongest for this niche</option></select></div>
 </div>
 <div id="analyticsFields" style="display:none">
 <p class="small"><b>Analytics Doctor only:</b> paste your numbers from YouTube Studio.</p>
 <div class="two">
-<div><label for="ctr">CTR (e.g. 2.8%)</label><input id="ctr" placeholder="2.8%"></div>
-<div><label for="avd">Average view duration / % viewed (e.g. 3:42 / 38%)</label><input id="avd" placeholder="3:42 / 38%"></div>
+<div><label for="ctr">CTR (e.g. 2.8%)</label><input id="ctr" maxlength="20" placeholder="2.8%"></div>
+<div><label for="avd">Average view duration / % viewed (e.g. 3:42 / 38%)</label><input id="avd" maxlength="20" placeholder="3:42 / 38%"></div>
 </div>
 </div>
 <p style="margin-top:16px"><button class="btn" id="generateBtn" onclick="generate()">Generate with AI</button>
@@ -103,11 +112,17 @@ footer{background:var(--dark);color:#fff;padding:28px 0;margin-top:20px}
 <p style="margin-top:12px">
 <button class="btn secondary" onclick="copyOutput()">Copy output</button>
 <button class="btn secondary" onclick="downloadTxt()">Download .txt</button>
+<button class="btn secondary" onclick="saveToLibrary()">Save to library</button>
 <button class="btn secondary" onclick="addToPipeline()">+ Add to pipeline</button>
 </p>
+<section id="librarySection">
+<h2>Your <em>library</em></h2>
+<p class="small">Saved in this browser only (localStorage). Nothing is saved on the server. Clear your browser data and it is gone.</p>
+<div id="library"></div>
+</section>
 <div id="thumbZone" style="display:none;margin-top:16px">
 <h2>Thumbnail <em>mock-up</em></h2>
-<p class="small">Live 1280x720 mock-up from the concept. Download it as a PNG, or shuffle the layout.</p>
+<p class="small">Live 1280x720 mock-up from the AI concept. Mock-up only, not a finished thumbnail. Download it as a PNG, or shuffle the layout.</p>
 <canvas id="thumbCanvas" width="1280" height="720"></canvas>
 <p style="margin-top:10px"><button class="btn secondary" onclick="downloadThumb()">Download PNG</button>
 <button class="btn secondary" onclick="shuffleThumb()">Shuffle layout</button></p>
@@ -115,28 +130,23 @@ footer{background:var(--dark);color:#fff;padding:28px 0;margin-top:20px}
 </section>
 <section>
 <h2>Project <em>pipeline</em></h2>
-<p>One-off generation is where most tools stop - and where creators churn. The pipeline is the product: every video tracked from idea to published, so a channel becomes a system. The three cards below are examples; add your own from the studio.</p>
+<p>One-off generation is where most tools stop - and where creators churn. The pipeline is the product: every video tracked from idea to published, so a channel becomes a system. Your pipeline starts empty; add your own projects from the studio.</p>
 <div class="pipe" id="pipeline">
-<div class="stage"><b>1. Idea</b><span class="small">Madoff - $65B Ponzi</span></div>
-<div class="stage"><b>2. Script</b><span class="small">FTX - $8B collapse</span></div>
-<div class="stage"><b>3. Thumbnail</b><span class="small">Theranos - $9B fraud</span></div>
-<div class="stage"><b>4. SEO</b><span class="small">Enron - $63B fraud</span></div>
-<div class="stage"><b>5. Ready</b><span class="small">Anna Delvey</span></div>
-<div class="stage"><b>6. Published</b><span class="small">Belfort - $200M</span></div>
+<div class="stage"><b>Your first project</b><span class="small">Generate something above, then click "+ Add to pipeline".</span></div>
 </div>
 </section>
 <section>
 <h2>Before you <em>ship</em></h2>
-<p>The upload checklist. Pre-loaded with the rules that protect a faceless documentary channel. Tap an item to tick it off.</p>
+<p>The upload checklist. Pre-loaded with the rules that work for any channel. Tap an item to tick it off.</p>
 <ul class="check" id="checklist">
 <li onclick="this.classList.toggle('done')"><b>1. Made with AI disclosure = Yes</b><br><span class="small">AI-generated visuals and narration must be disclosed on every upload - no exceptions.</span></li>
 <li onclick="this.classList.toggle('done')"><b>2. Chapters in the description</b><br><span class="small">Timestamps from the script chapter plan, starting at 00:00, pasted before publishing.</span></li>
 <li onclick="this.classList.toggle('done')"><b>3. End screen added</b><br><span class="small">Subscribe element + best for viewer video in the final 20 seconds.</span></li>
 <li onclick="this.classList.toggle('done')"><b>4. Pinned comment posted</b><br><span class="small">A question that invites discussion - posted and pinned right after the video goes live.</span></li>
 <li onclick="this.classList.toggle('done')"><b>5. Added to the right playlist</b><br><span class="small">Series playlist chosen in Studio so the next episode is one click away.</span></li>
-<li onclick="this.classList.toggle('done')"><b>6. Scheduled - never published live</b><br><span class="small">Set the slot (e.g. Fri 3:00 pm ET / Sun 10:00 am ET) in advance instead of going live off-schedule.</span></li>
-<li onclick="this.classList.toggle('done')"><b>7. Thumbnail passes the 1-second test</b><br><span class="small">Max 3 elements, 2-4 words, readable at phone size, text names the type + the amount.</span></li>
-<li onclick="this.classList.toggle('done')"><b>8. Title trigger check</b><br><span class="small">The title fires Fear, Greed or Curiosity - and does not repeat the thumbnail words.</span></li>
+<li onclick="this.classList.toggle('done')"><b>6. Private draft first, publish at your slot</b><br><span class="small">Upload as a private draft, then flip it to public at your publish time. Do not use YouTube's schedule feature.</span></li>
+<li onclick="this.classList.toggle('done')"><b>7. Thumbnail passes the 1-second test</b><br><span class="small">Max 3 elements, readable at phone size, text fits the topic and is clear in one second.</span></li>
+<li onclick="this.classList.toggle('done')"><b>8. Title trigger check</b><br><span class="small">The title uses the trigger that fits your niche - and does not repeat the thumbnail words.</span></li>
 </ul>
 </section>
 <section>
@@ -147,27 +157,102 @@ footer{background:var(--dark);color:#fff;padding:28px 0;margin-top:20px}
 <div class="card"><b>STEP 2 - The server calls the AI</b><p class="small">Your brief + the expert rulebook go to Gemini on the server. Your key is never in the browser.</p></div>
 <div class="card"><b>STEP 3 - Work lands in the pipeline</b><p class="small">Script, thumbnail, SEO pack and checklist attach to one project, ready to produce and upload.</p></div>
 </div>
-<p class="small">Free to try: 5 generations per day per visitor, on the Gemini free tier. If the quota runs out, the page falls back to its built-in template version so it never looks broken. Researcher note: this version has no live web search - verify facts before publishing.</p>
+<p class="small">Free to try: 5 generations per day per visitor, on the Gemini free tier. If the quota runs out, the page falls back to its built-in template version so it never looks broken. Every template output is labelled "Template version". Researcher note: this version has no live web search - verify facts before publishing.</p>
 </section>
 </main>
 <footer><div class="wrap">
-<p><b>YouTube Automation Studio</b> - built for faceless documentary, crime and finance channels.</p>
-<p class="small">No API key needed. No sign-up. Nothing you type is saved on the server - generations are not stored. AI-generated content should be disclosed on YouTube (Made with AI = Yes).</p>
+<p><b>YouTube Automation Studio</b> - built for any YouTube channel.</p>
+<p class="small">No API key needed. No sign-up. Nothing you type is saved on the server - generations are not stored. Saved work below is stored in this browser only (localStorage). AI-generated content should be disclosed on YouTube (Made with AI = Yes).</p>
 </div></footer>
 <script>
 var EXPERTS = [
- {id:'script-writer', name:'Script Writer', desc:'Full narration + chapters + scene image prompts.', tag:'NARRATION'},
- {id:'thumbnail-artist', name:'Thumbnail Artist', desc:'Max 3 elements. Text = type + amount. 1280x720 mock-up.', tag:'THUMBNAIL'},
- {id:'seo-expert', name:'SEO Expert', desc:'Title, description, tags, hashtags.', tag:'SEO'},
- {id:'title-hook-smith', name:'Title & Hook Smith', desc:'8 titles + 5 hooks. Fear / Greed / Curiosity.', tag:'TITLES'},
- {id:'researcher', name:'Researcher', desc:'Fact sheet. Flag anything to verify.', tag:'FACTS'},
+ {id:'script-writer', name:'Script Writer', desc:'Full narration + chapters + scene image prompts, in your niche tone.', tag:'NARRATION'},
+ {id:'thumbnail-artist', name:'Thumbnail Artist', desc:'3 concepts + image prompt. 1280x720 mock-up from your concept.', tag:'THUMBNAIL'},
+ {id:'seo-expert', name:'SEO Expert', desc:'Title, description, tags, hashtags - all fit your niche.', tag:'SEO'},
+ {id:'title-hook-smith', name:'Title & Hook Smith', desc:'8 titles + 5 hooks. Triggers fit your niche.', tag:'TITLES'},
+ {id:'researcher', name:'Researcher', desc:'Fact sheet. No live web search - verify facts before publishing.', tag:'FACTS'},
  {id:'idea-finder', name:'Idea Finder', desc:'10 video ideas, scored, in your niche.', tag:'IDEAS'},
  {id:'shorts-cutter', name:'Shorts Cutter', desc:'3 vertical Shorts under 60 seconds.', tag:'SHORTS'},
  {id:'analytics-doctor', name:'Analytics Doctor', desc:'Diagnose CTR + watch time. Needs your numbers.', tag:'ANALYTICS'}
 ];
 var currentExpert = 'script-writer';
 var lastText = '';
+var lastIsTemplate = false;
 var thumbLayout = 0;
+// Trigger sets per niche, mirroring api/niches.js. The trigger dropdown is
+// rebuilt whenever the niche changes, so a cooking creator never sees
+// Fear / Greed / Curiosity as the only options.
+var NICHE_TRIGGERS = {
+  'general': ['Curiosity', 'Value', 'Surprise'],
+  'crime-scam': ['Fear', 'Greed', 'Curiosity'],
+  'finance': ['Curiosity', 'Savings', 'Proof'],
+  'cooking': ['Craving', 'Speed', 'Wow'],
+  'fitness': ['Transformation', 'Challenge', 'Proof'],
+  'tech': ['Curiosity', 'Comparison', 'Upgrade'],
+  'gaming': ['Challenge', 'Stakes', 'Humour'],
+  'education': ['Curiosity', 'Clarity', 'Outcome'],
+  'business': ['Opportunity', 'Proof', 'Mistake'],
+  'history': ['Curiosity', 'Drama', 'Revelation'],
+  'travel': ['Wanderlust', 'Discovery', 'Wow'],
+  'custom': ['Curiosity', 'Value', 'Surprise']
+};
+function onNicheChange(){
+  var niche = document.getElementById('niche').value;
+  // Clear the free-text niche when switching away from Custom, so a stale
+  // custom value is never sent with a different niche.
+  if(niche !== 'custom'){ var cn = document.getElementById('customNiche'); if(cn) cn.value = ''; }
+  document.getElementById('customNicheRow').style.display = (niche === 'custom') ? 'block' : 'none';
+  var sel = document.getElementById('trigger');
+  sel.innerHTML = '';
+  var auto = document.createElement('option'); auto.value = 'auto'; auto.textContent = 'Auto - pick the strongest for this niche'; sel.appendChild(auto);
+  (NICHE_TRIGGERS[niche] || NICHE_TRIGGERS['general']).forEach(function(t){
+    var o = document.createElement('option'); o.value = t; o.textContent = t; sel.appendChild(o);
+  });
+  sel.value = 'auto';
+}
+function fillExample(topic, niche, keyNumber){
+  // B1: an example chip sets the whole brief — topic, niche, and key
+  // number — then rebuilds the trigger dropdown for that niche.
+  document.getElementById('topic').value = topic || '';
+  if(niche){ document.getElementById('niche').value = niche; }
+  document.getElementById('keyNumber').value = keyNumber || '';
+  onNicheChange();
+  document.getElementById('topic').focus();
+}
+// --- Library: saved in this browser only (localStorage) ---
+function loadLibrary(){
+  try { return JSON.parse(localStorage.getItem('yas-library') || '[]'); } catch(e){ return []; }
+}
+function renderLibrary(){
+  var el = document.getElementById('library'); if(!el) return;
+  var items = loadLibrary();
+  if(!items.length){ el.innerHTML = '<p class="small">Nothing saved yet. Generate something, then click "Save to library".</p>'; return; }
+  el.innerHTML = '';
+  items.forEach(function(it, idx){
+    var d = document.createElement('div'); d.className = 'card';
+    // Escape every stored field (< > & " ') before inserting into HTML.
+    var esc = function(v){ return String(v || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); };
+    var safe = esc(it.topic || 'Untitled');
+    d.innerHTML = '<b>' + safe + '</b> <span class="small">(' + esc(it.expert) + ' - ' + esc(it.date) + (it.isTemplate ? ' - Template version' : '') + ')</span><br><span class="small">' + esc((it.text || '').slice(0, 120)) + '...</span>';
+    var copy = document.createElement('button'); copy.className = 'btn secondary'; copy.textContent = 'Copy'; copy.style.marginRight = '6px';
+    copy.onclick = function(){ if(navigator.clipboard) navigator.clipboard.writeText(it.text || ''); setStatus('Copied from library.', 'ok'); };
+    var dl = document.createElement('button'); dl.className = 'btn secondary'; dl.textContent = 'Download'; dl.style.marginRight = '6px';
+    dl.onclick = function(){ var blob = new Blob([(it.isTemplate ? 'Template version - generic template, not fresh AI output.\n\n' : 'Written by Gemini.\n\n') + (it.text || '')], {type:'text/plain'}); var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = String(it.topic || 'output').replace(/[^a-z0-9]+/gi,'-').slice(0,40) + '-' + it.expert + '.txt'; a.click(); };
+    var del = document.createElement('button'); del.className = 'btn secondary'; del.textContent = 'Delete';
+    del.onclick = function(){ var items2 = loadLibrary(); items2.splice(idx, 1); localStorage.setItem('yas-library', JSON.stringify(items2)); renderLibrary(); };
+    d.appendChild(document.createElement('br')); d.appendChild(copy); d.appendChild(dl); d.appendChild(del);
+    el.appendChild(d);
+  });
+}
+function saveToLibrary(){
+  var t = document.getElementById('output').textContent;
+  if(!t || t.indexOf('Your output will appear here') !== -1){ setStatus('Nothing to save yet - generate something first.', 'warn'); return; }
+  var items = loadLibrary();
+  items.unshift({ topic: document.getElementById('topic').value.trim() || 'Untitled', expert: currentExpert, text: t, isTemplate: lastIsTemplate, date: new Date().toISOString().slice(0, 10) });
+  try { localStorage.setItem('yas-library', JSON.stringify(items.slice(0, 50))); } catch(e){ setStatus('Could not save - browser storage is full.', 'warn'); return; }
+  renderLibrary();
+  setStatus('Saved to library (in this browser only).', 'ok');
+}
 function buildRoster(){
   var r = document.getElementById('roster'); r.innerHTML = '';
   var sel = document.getElementById('expert'); sel.innerHTML = '';
@@ -193,17 +278,54 @@ function setExpert(id){
 function setStatus(msg, cls){
   var s = document.getElementById('status'); s.textContent = msg; s.className = 'status ' + (cls || '');
 }
-function templateFor(expert, topic, num){
-  var n = num || 'the amount';
+// M1: niche-shaped templates. templateFor takes the niche (and the key
+// number and video length) and returns output shaped for that niche, with
+// the correct counts: Idea Finder 10 ideas, Title & Hook 8 titles + 5
+// hooks, Shorts 3 Shorts, SEO tags/hashtags per niche, chapters that match
+// the selected length. No scam/fraud/collapse words unless the niche is
+// crime-scam. These are ONLY a fallback when the server AI is unavailable.
+var NICHE_TAGS = {
+  'general': { tags: 'how to, tutorial, tips, guide, explained', hashtags: '#HowTo #Tutorial #Tips' },
+  'crime-scam': { tags: 'true crime, scam documentary, fraud, investigation, documentary', hashtags: '#TrueCrime #ScamDocumentary #Documentary' },
+  'finance': { tags: 'budgeting, personal finance, money tips, saving money, finance', hashtags: '#PersonalFinance #Budgeting #MoneyTips' },
+  'cooking': { tags: 'recipe, cooking, easy recipe, dinner ideas, food', hashtags: '#Recipe #Cooking #Food' },
+  'fitness': { tags: 'workout, fitness, home workout, beginner workout, exercise', hashtags: '#Fitness #Workout #HomeWorkout' },
+  'tech': { tags: 'tech review, gadget review, comparison, specs, review', hashtags: '#TechReview #Gadgets #Review' },
+  'gaming': { tags: 'gaming, gameplay, challenge, walkthrough, game', hashtags: '#Gaming #Gameplay #Challenge' },
+  'education': { tags: 'how to learn, tutorial, explained, lesson, study tips', hashtags: '#Learn #Tutorial #Education' },
+  'business': { tags: 'business, entrepreneurship, startup, marketing, small business', hashtags: '#Business #Entrepreneurship #Startup' },
+  'history': { tags: 'history, documentary, historical, explained, story', hashtags: '#History #Documentary #Explained' },
+  'travel': { tags: 'travel, travel guide, vlog, trip, adventure', hashtags: '#Travel #Vlog #Adventure' },
+  'custom': { tags: 'how to, tutorial, tips, guide, explained', hashtags: '#HowTo #Tutorial #Tips' }
+};
+function chaptersForLength(length){
+  // Chapters that match the selected video length, starting at 00:00.
+  var l = String(length || '10 min');
+  if(l === '30 seconds') return ['00:00 The Hook'];
+  if(l === '60 seconds') return ['00:00 The Hook', '00:30 The Result'];
+  if(l === '5 min') return ['00:00 The Hook', '01:00 Getting started', '02:30 The main part', '04:00 Wrap-up'];
+  if(l === '15 min') return ['00:00 The Hook', '03:00 Getting started', '07:00 The main part', '11:00 What to watch out for', '13:30 Wrap-up'];
+  if(l === '20 min') return ['00:00 The Hook', '04:00 Getting started', '09:00 The main part', '14:00 What to watch out for', '18:00 Wrap-up'];
+  return ['00:00 The Hook', '02:00 Getting started', '05:00 The main part', '08:00 Wrap-up']; // 10 min default
+}
+function templateFor(expert, topic, num, niche, length){
   var t = topic || 'your topic';
+  var n = niche || 'general';
+  var triggers = NICHE_TRIGGERS[n] || NICHE_TRIGGERS['general'];
+  var trig = triggers[0] || 'Curiosity';
+  var hasNum = !!(num && num.trim());
+  var numLine = hasNum ? 'Key figure: ' + num + '\n' : '';
+  var chapters = chaptersForLength(length);
+  var chapterBlock = chapters.join(', ');
+  var tags = NICHE_TAGS[n] || NICHE_TAGS['general'];
   var map = {
-    'script-writer': 'CHAPTERS\n00:00 The Hook - ' + t + '\n02:00 How it started\n05:00 How the money moved\n08:00 The collapse\n10:00 What it teaches us\n\nFULL NARRATION (template version - connect the server AI for a fresh script)\nIt started with a simple promise. ' + t + ' - ' + n + ' - sounded too good to be true, and in the end, it was. In this video we follow the money, step by step, from the first pitch to the final collapse, and ask what it teaches us.\n\nSCENE IMAGE PROMPTS\n1. Whiteboard scene: a hand-drawn balance scale, gains vs costs.\n2. Whiteboard scene: a rising chart that turns red.\n3. Whiteboard scene: documents, stamps and a worried face.',
-    'thumbnail-artist': 'THUMBNAIL CONCEPTS (template version)\n1. Text: ' + n.toUpperCase() + ' FRAUD - worried face, dark background, red crashing chart.\n2. Text: ' + n.toUpperCase() + ' SCHEME - money bag, dark background, single face.\n3. Text: HOW IT COLLAPSED - face + documents, teal accent.\n\nIMAGE PROMPT\n16:9 YouTube thumbnail, dark high-contrast background, one large worried face on the right, bold text "' + n.toUpperCase() + ' FRAUD" on the left, one red crashing chart, max 3 elements.',
-    'seo-expert': 'TITLE\n' + t + '\n\nDESCRIPTION\n' + t + ' - the full story, explained simply. In this video: how it started, how the money moved, and what it teaches us.\n\nChapters: 00:00 The Hook, 02:00 How it started, 05:00 How the money moved, 08:00 The collapse.\n\nTAGS\n' + t + ', scam documentary, true crime, finance documentary\n\nHASHTAGS\n#ScamDocumentary #TrueCrime #Finance',
-    'title-hook-smith': 'TITLES (template version - Fear / Greed / Curiosity)\n1. ' + t + ' (Greed) - 8/10\n2. How ' + t + ' Cost Victims ' + n + ' (Fear) - 9/10\n3. The ' + n + ' Scheme Nobody Saw Coming (Curiosity) - 8/10\n\nHOOKS\n1. "They promised easy money. They lost ' + n + '."\n2. "This is how a $1 idea became a ' + n + ' collapse."\n3. "By the time anyone noticed, the money was gone."',
-    'researcher': 'FACT SHEET (template version - verify every fact before publishing)\n- Topic: ' + t + '\n- Key amount: ' + n + '\n- [VERIFY] Check dates, amounts and outcomes against an official / reputable source.\n- [VERIFY] Check court records and company filings.\n- Risky item: do not state a fact you cannot source.',
-    'idea-finder': '10 IDEAS (template version)\n1. ' + t + ' - the full story (Curiosity) 9/10\n2. The victims of ' + t + ' (Fear) 8/10\n3. How the scheme made ' + n + ' (Greed) 9/10\n4. Five warning signs from ' + t + ' (Curiosity) 8/10\n5. Where are they now? (Curiosity) 7/10',
-    'shorts-cutter': 'SHORT 1 (template version)\nHook (3s): "They lost ' + n + '."\nBeats: promise, money moves, collapse.\nScript: ' + t + ' promised easy money. In the end, victims lost ' + n + '. Here is how it worked, in 60 seconds.\nCaption: The ' + n + ' story, explained. #ScamDocumentary',
+    'script-writer': 'CHAPTERS\n' + chapters.map(function(c){ return c + ' - ' + t; }).join('\n') + '\n\nFULL NARRATION (template version - connect the server AI for a fresh script)\n' + numLine + 'This video is about ' + t + '. In the first minute, here is what you will learn, and why it matters. Then we go through it step by step, with a clear example at each stage, and finish with the one thing to try first.\n\nSCENE IMAGE PROMPTS\n1. Opening scene: the topic, shown clearly, in a clean frame.\n2. Main scene: the key step or moment, close-up.\n3. Closing scene: the result, with one short on-screen line.',
+    'thumbnail-artist': 'THUMBNAIL CONCEPTS (template version - connect the server AI for fresh concepts)\n1. Text: ' + (hasNum ? num.toUpperCase() : t.toUpperCase().split(' ').slice(0,3).join(' ')) + ' - main subject large and clear, bright background, max 3 elements.\n2. Text: ' + t.toUpperCase().split(' ').slice(0,2).join(' ') + ' - close-up of the key moment, one accent colour.\n3. Text: HOW IT WORKS - subject + one simple visual, uncluttered.\n\nIMAGE PROMPT\n16:9 YouTube thumbnail, clean bright background, one clear main subject, bold short text, max 3 elements, readable at phone size.',
+    'seo-expert': 'TITLE\n' + t + '\n\nDESCRIPTION\n' + t + ' - explained simply, step by step. In this video: what it is, how it works, and what to try first.\n\nChapters: ' + chapterBlock + '.\n\nTAGS\n' + t + ', ' + tags.tags + '\n\nHASHTAGS\n' + tags.hashtags,
+    'title-hook-smith': 'TITLES (template version - connect the server AI for fresh titles)\n1. ' + t + ' (' + trig + ') - 8/10\n2. ' + t + ', Explained Simply (' + trig + ') - 8/10\n3. What I Learned About ' + t + ' (' + triggers[1] + ') - 7/10\n4. ' + t + ' in Plain Language (' + triggers[2] + ') - 7/10\n5. The Simple Guide to ' + t + ' (' + trig + ') - 8/10\n6. ' + t + ' - What Actually Works (' + triggers[1] + ') - 7/10\n7. Start Here: ' + t + ' (' + triggers[2] + ') - 7/10\n8. ' + t + ', Step by Step (' + trig + ') - 8/10\n\nHOOKS\n1. "Here is ' + t + ', in plain language, in under a minute."\n2. "If you have ever wondered about ' + t + ', start here."\n3. "The one thing most people get wrong about ' + t + '."\n4. "This is ' + t + ' - and here is the part nobody explains."\n5. "Before you try ' + t + ', watch this first."',
+    'researcher': 'FACT SHEET (template version - verify every fact before publishing)\n- Topic: ' + t + '\n' + (hasNum ? '- Key figure: ' + num + '\n' : '') + '- [VERIFY] Check dates, figures, and claims against an official / reputable source.\n- [VERIFY] Check the source type that fits this niche (recipe source, spec sheet, official docs, reputable news).\n- Risky item: do not state a fact you cannot source.\n\nNote: this version has no live web search - verify dates, prices, and specs before publishing.',
+    'idea-finder': '10 IDEAS (template version)\n1. ' + t + ' - the beginner version (' + trig + ') 9/10\n2. ' + t + ' - the most common mistakes (' + triggers[1] + ') 8/10\n3. ' + t + ' - step by step (' + triggers[2] + ') 9/10\n4. ' + t + ' - what nobody tells you (' + trig + ') 8/10\n5. ' + t + ' - in 60 seconds (' + triggers[1] + ') 7/10\n6. ' + t + ' - the advanced version (' + triggers[2] + ') 8/10\n7. ' + t + ' - my honest review (' + trig + ') 8/10\n8. ' + t + ' - 5 things I wish I knew (' + triggers[1] + ') 9/10\n9. ' + t + ' - the full guide (' + triggers[2] + ') 8/10\n10. ' + t + ' - questions answered (' + trig + ') 7/10',
+    'shorts-cutter': 'SHORT 1 (' + trig + ') (template version)\nHook (3s): "Here is ' + t + ' in 60 seconds."\nBeats: the idea, the key step, the result.\nScript: ' + t + ', explained simply. Here is the idea, here is the key step, and here is the result.\nCaption: ' + t + ', explained. ' + tags.hashtags + '\n\nSHORT 2 (' + triggers[1] + ') (template version)\nHook (3s): "The one thing most people get wrong about ' + t + '."\nBeats: the mistake, why it matters, the fix.\nScript: Most people get ' + t + ' wrong. Here is the mistake, why it matters, and the fix.\nCaption: Stop making this mistake with ' + t + '. ' + tags.hashtags + '\n\nSHORT 3 (' + triggers[2] + ') (template version)\nHook (3s): "Can you do ' + t + ' in 60 seconds?"\nBeats: the challenge, the attempt, the result.\nScript: Here is ' + t + ' in 60 seconds. Watch the key step, then the result.\nCaption: ' + t + ' in 60 seconds. ' + tags.hashtags,
     'analytics-doctor': 'DIAGNOSIS (template version)\nPaste your CTR and average view duration above, then press Generate.\nRule of thumb: low CTR + decent watch time = packaging problem (title/thumbnail). High CTR + low retention = hook problem. Under ~200 impressions, the sample is too small to judge.'
   };
   return map[expert] || map['script-writer'];
@@ -212,13 +334,23 @@ async function generate(){
   var topic = document.getElementById('topic').value.trim();
   var num = document.getElementById('keyNumber').value.trim();
   if(!topic){ setStatus('Please enter a video topic first.', 'warn'); return; }
+  // M5: Analytics Doctor needs numbers before Generate, not after.
+  if(currentExpert === 'analytics-doctor' && (!document.getElementById('ctr').value.trim() || !document.getElementById('avd').value.trim())){
+    setStatus('Analytics Doctor needs your numbers first: paste CTR and average view duration above, then press Generate.', 'warn');
+    return;
+  }
   var btn = document.getElementById('generateBtn');
   btn.disabled = true; btn.textContent = 'Writing...';
   setStatus('Writing with AI - this usually takes 10-30 seconds...', '');
   var start = Date.now();
+  var nicheVal = document.getElementById('niche').value;
   var payload = {
     expert: currentExpert, topic: topic, keyNumber: num,
-    niche: document.getElementById('niche').value,
+    niche: nicheVal,
+    // Only send a custom niche when Custom is selected, otherwise ''.
+    customNiche: nicheVal === 'custom' ? (document.getElementById('customNiche') || {value:''}).value : '',
+    channelStyle: document.getElementById('channelStyle').value,
+    tone: document.getElementById('tone').value,
     language: document.getElementById('language').value,
     length: document.getElementById('length').value,
     trigger: document.getElementById('trigger').value,
@@ -231,17 +363,23 @@ async function generate(){
     var secs = ((Date.now() - start)/1000).toFixed(1);
     if(r.ok && data.ok && data.text){
       lastText = data.text;
-      document.getElementById('output').textContent = 'Written by Gemini for: ' + topic + '  (' + secs + 's)\n\n' + data.text;
+      lastIsTemplate = false;
+      var head = 'Written by Gemini for: ' + topic + '  (' + secs + 's)\n';
+      if(currentExpert === 'researcher') head += 'Researcher note: no live web search - verify dates, prices, and specs before publishing.\n';
+      head += '\n';
+      document.getElementById('output').textContent = head + data.text;
       setStatus('Done in ' + secs + 's - written fresh by Gemini for this topic.', 'ok');
     } else {
-      lastText = templateFor(currentExpert, topic, num);
+      lastText = templateFor(currentExpert, topic, num, document.getElementById('niche').value, document.getElementById('length').value);
+      lastIsTemplate = true;
       var msg = (data && data.message) ? data.message : 'Server AI unavailable right now.';
-      document.getElementById('output').textContent = 'Template version - ' + msg + '\n\n' + lastText;
+      document.getElementById('output').textContent = 'Template version - ' + msg + '\n(This is a generic template, not fresh AI output. Try again later for a fresh version.)\n\n' + lastText;
       setStatus(msg + ' Showing the template version so you can still work.', 'warn');
     }
   } catch(e){
-    lastText = templateFor(currentExpert, topic, num);
-    document.getElementById('output').textContent = 'Template version - could not reach the server. Please try again.\n\n' + lastText;
+    lastText = templateFor(currentExpert, topic, num, document.getElementById('niche').value, document.getElementById('length').value);
+    lastIsTemplate = true;
+    document.getElementById('output').textContent = 'Template version - could not reach the server. Please try again.\n(This is a generic template, not fresh AI output.)\n\n' + lastText;
     setStatus('Could not reach the server. Showing the template version.', 'warn');
   }
   btn.disabled = false; btn.textContent = 'Generate with AI';
@@ -254,6 +392,9 @@ function copyOutput(){
 function downloadTxt(){
   var t = document.getElementById('output').textContent;
   var topic = document.getElementById('topic').value.trim() || 'output';
+  // No label is added here: the output text already starts with its label
+  // ("Written by Gemini for: ..." or "Template version - ..."), so adding
+  // one here would duplicate it in the downloaded file.
   var blob = new Blob([t], {type:'text/plain'});
   var a = document.createElement('a'); a.href = URL.createObjectURL(blob);
   a.download = topic.replace(/[^a-z0-9]+/gi,'-').slice(0,40) + '-' + currentExpert + '.txt'; a.click();
@@ -267,23 +408,79 @@ function addToPipeline(){
   setStatus('Added to pipeline: ' + topic, 'ok');
 }
 function drawThumb(){
+  // Mock-up only: renders the FIRST concept's text from the AI output
+  // (a line starting with "Text:"), never hard-coded words. If it cannot
+  // parse a concept, it renders a neutral placeholder, not a scam word.
+  // M2: Shuffle rotates through 3 distinct layouts (thumbLayout % 3):
+  // 0 dark + yellow text left, 1 light paper + dark text centred,
+  // 2 teal + white text right. Font size is shrunk with measureText so
+  // long words never overflow the 1280px canvas.
   var zone = document.getElementById('thumbZone'); zone.style.display = 'block';
   var c = document.getElementById('thumbCanvas'); var x = c.getContext('2d');
-  var num = (document.getElementById('keyNumber').value.trim() || '$63B').toUpperCase();
-  var words = ['FRAUD','SCHEME','COLLAPSE'];
-  var word = words[thumbLayout % words.length];
-  x.fillStyle = '#101010'; x.fillRect(0,0,1280,720);
-  x.fillStyle = '#e5322d'; x.fillRect(0,0,1280,18);
-  x.fillStyle = '#ffc531'; x.font = '900 150px Archivo, sans-serif'; x.textAlign = 'left';
-  x.fillText(num, 60, 300);
-  x.fillStyle = '#ffffff'; x.font = '900 130px Archivo, sans-serif';
-  x.fillText(word, 60, 440);
-  x.fillStyle = '#0e9a8b'; x.fillRect(60, 500, 420, 14);
-  x.fillStyle = '#e8e8e8'; x.font = '700 34px Archivo, sans-serif';
-  x.fillText('HOW IT HAPPENED', 60, 580);
-  x.fillStyle = '#e5322d'; x.beginPath(); x.moveTo(900,560); x.lineTo(1020,340); x.lineTo(1140,440); x.lineTo(1240,240); x.lineWidth = 14; x.strokeStyle = '#e5322d'; x.stroke();
-  x.fillStyle = '#fff3d6'; x.beginPath(); x.arc(1020, 200, 90, 0, Math.PI*2); x.fill();
-  x.fillStyle = '#101010'; x.font = '900 90px Archivo, sans-serif'; x.textAlign = 'center'; x.fillText('?!', 1020, 230);
+  var text = parseThumbText();
+  var lines = wrapThumbText(text, 16);
+  var topic = (document.getElementById('topic').value.trim() || 'YOUR VIDEO');
+  var layout = thumbLayout % 3;
+  var bg, accent, bar, main, sub;
+  if(layout === 1){
+    bg = '#fff8ec'; accent = '#e5322d'; bar = '#0e9a8b'; main = '#141414'; sub = '#444444';
+  } else if(layout === 2){
+    bg = '#0e9a8b'; accent = '#ffc531'; bar = '#e5322d'; main = '#ffffff'; sub = '#e8f5f3';
+  } else {
+    bg = '#101010'; accent = '#ffc531'; bar = '#e5322d'; main = '#ffc531'; sub = '#e8e8e8';
+  }
+  x.fillStyle = bg; x.fillRect(0,0,1280,720);
+  x.fillStyle = bar; x.fillRect(0,0,1280,18);
+  // Shrink the font until the longest line fits inside the canvas.
+  var size = lines.length > 2 ? 100 : 130;
+  x.font = '900 ' + size + 'px Archivo, sans-serif';
+  var widest = 0;
+  lines.forEach(function(line){ widest = Math.max(widest, x.measureText(line).width); });
+  while(widest > 1160 && size > 40){
+    size -= 10;
+    x.font = '900 ' + size + 'px Archivo, sans-serif';
+    widest = 0;
+    lines.forEach(function(line){ widest = Math.max(widest, x.measureText(line).width); });
+  }
+  x.fillStyle = main;
+  x.textAlign = layout === 1 ? 'center' : (layout === 2 ? 'right' : 'left');
+  var xPos = layout === 1 ? 640 : (layout === 2 ? 1220 : 60);
+  var y = 280;
+  lines.forEach(function(line){ x.fillText(line, xPos, y); y += size + 10; });
+  x.fillStyle = accent; x.fillRect(layout === 2 ? 800 : 60, y + 20, 420, 14);
+  x.fillStyle = sub; x.font = '700 34px Archivo, sans-serif';
+  x.textAlign = 'left';
+  x.fillText(topic.toUpperCase().slice(0, 40), 60, y + 90);
+  x.fillStyle = layout === 1 ? '#141414' : '#ffffff'; x.font = '700 26px Archivo, sans-serif'; x.textAlign = 'right';
+  x.fillText('MOCK-UP - NOT A FINISHED THUMBNAIL', 1220, 690);
+}
+function parseThumbText(){
+  // Look for "Text: ..." in the AI output (thumbnail concepts start there).
+  // M2: stop at the ' - ' delimiter, not at the end of the line — the
+  // concept line continues with " - main subject, background, ..." and
+  // that description is not thumbnail text.
+  var src = lastText || document.getElementById('output').textContent || '';
+  var m = src.match(/Text:\s*([^\n\r]{2,60})/i);
+  if(m){
+    var txt = m[1].split(' - ')[0].replace(/["*]/g, '').trim();
+    if(txt) return txt;
+  }
+  // Fallback: key number or topic words, never a hard-coded scam word.
+  var num = (document.getElementById('keyNumber').value.trim() || '').toUpperCase();
+  if(num) return num;
+  var topic = document.getElementById('topic').value.trim().toUpperCase();
+  if(topic) return topic.split(' ').slice(0, 3).join(' ');
+  return 'YOUR THUMBNAIL TEXT';
+}
+function wrapThumbText(text, maxChars){
+  var words = String(text).split(/\s+/).filter(Boolean);
+  var lines = []; var cur = '';
+  words.forEach(function(w){
+    if((cur + ' ' + w).trim().length > maxChars && cur){ lines.push(cur.trim()); cur = w; }
+    else cur = (cur + ' ' + w).trim();
+  });
+  if(cur) lines.push(cur.trim());
+  return lines.slice(0, 3);
 }
 function shuffleThumb(){ thumbLayout++; drawThumb(); }
 function downloadThumb(){
@@ -291,6 +488,8 @@ function downloadThumb(){
   var a = document.createElement('a'); a.download = 'thumbnail-1280x720.png'; a.href = c.toDataURL('image/png'); a.click();
 }
 buildRoster();
+onNicheChange();
+renderLibrary();
 setExpert('script-writer');
 </script>
 </body>
