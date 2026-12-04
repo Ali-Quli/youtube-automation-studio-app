@@ -5,7 +5,7 @@ Your Gemini key stays secret on the server. It is never in the code, never in th
 
 Everything here is **$0 only**:
 - **Vercel Hobby** — free tier, no card required.
-- **Gemini free tier** — `gemini-2.5-flash`, no card required.
+- **Gemini free tier** — `gemini-3.5-flash-lite` (with fallback to `gemini-3.1-flash-lite`, then `gemini-3.8-flash`, on a 404), no card required.
 - No database, no auth service, no paid add-ons, no extra npm packages.
 
 ## What is in this folder
@@ -13,7 +13,8 @@ Everything here is **$0 only**:
 | File | What it does |
 |---|---|
 | `public/index.html` | The whole site: 8 experts, pipeline, upload checklist, EN/ES/UR, thumbnail mock-up. No key input anywhere. Calls `POST /api/generate`. |
-| `api/generate.js` | Vercel Serverless Function. Holds the 8 expert rulebooks, calls Gemini with the server key, and returns the text. Rate-limits visitors to protect the free quota. |
+| `api/generate.js` | Vercel Serverless Function. Holds the 8 expert rulebooks, calls Gemini with the server key, and returns the text. Rate-limits visitors to protect the free quota (5/day per visitor, 10 attempts/hour, 400/day global cap). |
+| `api/niches.js` | Niche rulebooks: 11 niches (General, Crime/Scam, legit Finance, Cooking, Fitness, Tech, Gaming, Education, Business, History, Travel) plus Custom. Each holds tone, trigger set, title format, thumbnail rule, script structure, visual style, and 2-3 examples. The server composes each expert prompt as universal layer + niche rulebook. |
 | `vercel.json` | Minimal Vercel config. |
 | `package.json` | Minimal, zero dependencies. |
 | `.gitignore` | Blocks `.env`, `.env.local`, `node_modules`, `.vercel` from ever being committed. |
@@ -22,10 +23,10 @@ Everything here is **$0 only**:
 
 1. A visitor types a topic and picks an expert.
 2. Their browser sends only the topic to `/api/generate` on your server.
-3. The server adds the expert's rulebook (e.g. Script Writer: chapters from 00:00, scene prompts; Thumbnail Artist: max 3 elements, text = type + amount) and sends it to Gemini.
+3. The server adds the expert's rulebook plus the niche rulebook for the visitor's niche (e.g. Script Writer: chapters from 00:00, scene prompts in the niche's visual style; Thumbnail Artist: max 3 elements, text rule from the niche — dish hero for cooking, product hero for tech, face + amount only for crime/scam) and sends it to Gemini.
 4. Gemini writes fresh output for that exact topic. The server sends the text back. The key never leaves the server.
 
-**Rate limit (protects your free quota):** 5 generations per visitor per day, max 10 per hour. If a visitor hits the limit, they see a friendly message and the page falls back to its built-in template version. The limit is in-memory, so it resets when Vercel cold-starts a new function — that is fine for a free v1.
+**Rate limit (protects your free quota):** 5 successful generations per visitor per day, max 10 attempts per hour, plus a global cap of 400 successful generations per day across all visitors (under Gemini's 500 requests/day free-tier cap). Only successful Gemini calls count against the daily 5; failed calls do not burn one. If a visitor hits a limit, they see a friendly message and the page falls back to its built-in template version. By default the limit is in-memory, so it resets when Vercel cold-starts a new function — fine for a small beta, not for a 20k share. For a persistent limit, see "Optional: persistent rate limiting with Upstash" below.
 
 ## Deploy — step by step (about 15 minutes)
 
@@ -60,7 +61,7 @@ Everything here is **$0 only**:
 
 ### Step 5 — Test it
 1. Open your new link — it will look like `https://youtube-automation-studio-app.vercel.app`.
-2. Leave the topic as the default (Enron) or type your own, pick **Script Writer**, press **Generate with AI**.
+2. Type your own topic (the topic field starts empty — there is no default), pick a niche, pick **Script Writer**, press **Generate with AI**.
 3. You should see fresh Gemini output in 10–30 seconds, labelled "Written by Gemini for: ...".
 4. Try **Thumbnail Artist** (check the 1280×720 mock-up draws) and **Title & Hook Smith**.
 5. If you see the template version instead, check Step 4: the most common cause is the environment variable name being wrong — it must be exactly `GEMINI_API_KEY`. After fixing it, go to **Deployments → … → Redeploy**.
@@ -71,8 +72,23 @@ Share the `*.vercel.app` link. Visitors need nothing — no key, no account.
 ## Free limits — what to expect
 
 - **Vercel Hobby (free):** 100 GB bandwidth/month, 100 serverless invocations/day on the free tier as published by Vercel (limits change — check your Vercel dashboard). Plenty for sharing with a small audience, not for thousands of users a day.
-- **Gemini free tier:** free use of `gemini-2.5-flash` with per-project caps shown in AI Studio. When the quota runs out, visitors get a friendly "quota used up" message and the template version — the site never shows a raw error page.
+- **Gemini free tier:** free use of `gemini-3.5-flash-lite` (fallbacks: `gemini-3.1-flash-lite`, then `gemini-3.8-flash`) with per-project caps shown in AI Studio. When the quota runs out, visitors get a friendly "quota used up" message and the template version — the site never shows a raw error page.
 - **If traffic grows:** first, lower the daily limit in `api/generate.js` (change `5` to a smaller number). Later, either add a paid Gemini tier (you pay only for what is used) or switch heavy users to BYOK. Do not put a key in public code to work around a limit.
+
+## Optional: persistent rate limiting with Upstash (free, no card)
+
+The default in-memory rate limit resets when Vercel cold-starts, so one
+visitor could get a fresh 5/day on a new function instance. Before sharing
+with a large community, switch the daily counts to Upstash Redis (free tier,
+no card). Vercel KV is sunset — do not use it.
+
+1. Go to upstash.com, sign up free, create a **Redis** database (any region close to your Vercel region is fine).
+2. In the Upstash dashboard, open your database and copy the **REST URL** (`UPSTASH_REDIS_REST_URL`, looks like `https://...upstash.io`) and the **REST TOKEN** (`UPSTASH_REDIS_REST_TOKEN`).
+3. In Vercel, open your project → **Settings → Environment Variables** and add both values, for Production (and Preview if you use it). Do NOT put them in any file or in GitHub.
+4. Redeploy (Deployments → … → Redeploy). The function reads the two variables at start-up; if both are present it uses Upstash for the per-IP daily count and the global daily count (plain REST calls, no npm package). If either is missing, it falls back to in-memory and the response header `x-rate-limit-store` says `memory` instead of `upstash`.
+5. Test it: generate once, then check in the Upstash dashboard (Data Browser) for keys named `yas:global:<date>` and `yas:ip:<date>:<ip>` — they expire after 24 hours by themselves.
+
+Hourly attempts (10/hour) stay in-memory even with Upstash. The global cap (400/day) and per-IP cap (5/day) are the values protected by Upstash.
 
 ## Custom domain later (free on Vercel)
 
