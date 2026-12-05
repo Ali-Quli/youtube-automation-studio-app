@@ -122,12 +122,12 @@ footer{background:var(--dark);color:#fff;padding:28px 0;margin-top:20px}
 </section>
 <div id="thumbZone" style="display:none;margin-top:16px">
 <h2>Thumbnail <em>mock-up</em></h2>
-<p class="small">Live 1280x720 mock-up from the AI concept, with a real AI-generated image for your topic. Mock-up only, not a finished thumbnail. The image is generated free by Pollinations (no key, no sign-up, small logo in the corner, about 1 image per 45 seconds per visitor). Download it as a PNG, shuffle the layout, or regenerate a different image.</p>
+<p class="small">Live 1280x720 mock-up from the AI concept, with a real image for your topic. Mock-up only, not a finished thumbnail. The image is generated free on the server by Cloudflare FLUX, 3 images per visitor per day. Download it as a PNG, shuffle the layout, or regenerate a different image.</p>
 <p class="small" id="thumbStatus"></p>
 <canvas id="thumbCanvas" width="1280" height="720"></canvas>
 <p style="margin-top:10px"><button class="btn secondary" onclick="downloadThumb()">Download PNG</button>
 <button class="btn secondary" onclick="shuffleThumb()">Shuffle layout</button>
-<button class="btn secondary" onclick="regenThumbImage()">Regenerate image</button></p>
+<button class="btn secondary" id="regenBtn" onclick="regenThumbImage()">Regenerate image</button></p>
 </div>
 </section>
 <section>
@@ -410,63 +410,33 @@ function addToPipeline(){
   setStatus('Added to pipeline: ' + topic, 'ok');
 }
 // --- Thumbnail image: REAL image, not flat colour ---
-// Source: Pollinations Classic API, image.pollinations.ai, free, no key,
-// no sign-up. Verified 2026-12-05 by curl: HTTP 200, Content-Type
-// image/jpeg, Access-Control-Allow-Origin: * (so crossOrigin='anonymous'
-// keeps the canvas un-tainted and Download PNG / toDataURL works).
-// Anonymous limit: 1 image at a time, at least 45 seconds apart per IP,
-// otherwise 402. Returned size is capped at about 1024x576 for a 16:9
-// request (area cap), drawn here cover-cropped to 1280x720.
-// A small "pollinations.ai" logo stays in the bottom-right corner of the
-// generated image (nologo=true does not remove it for anonymous users).
-// The mock-up label is therefore drawn top-right, not bottom-right.
-// GENERIC, not Biryani-only: the image prompt is built from topic +
-// niche + AI concept for every generation, see thumbImagePrompt().
-// Fallback chain: Pollinations image -> flat-colour layout (never broken).
-var thumbSeed = Math.floor(Math.random() * 99999);
+// Source: POST /api/image on the server. The server calls Cloudflare
+// Workers AI (FLUX.1 schnell, free tier, no card) with the owner's
+// Cloudflare token, which never leaves the server. The browser never
+// calls Cloudflare directly and never sees a token.
+// Pollinations was REMOVED 2026-12-06: it returned a 402 error card
+// as an image (a bee + robot, "Free limit reached" baked into it).
+// The server checks the HTTP status and the JSON envelope BEFORE
+// returning anything, so an error can never be drawn as a picture.
+// Fallback chain: Cloudflare FLUX -> Openverse stock photo -> flat
+// colour layout (never broken). Limit: 3 images per visitor per day,
+// counted on attempt, so Regenerate counts.
 var thumbImage = null;       // loaded Image, or null
-var thumbImageKey = '';      // prompt+seed the loaded image belongs to
+var thumbImageKey = '';      // topic|niche|attempt the loaded image belongs to
 var thumbImageState = 'idle'; // idle | loading | ready | failed
-var thumbImageTimer = null;
-var THUMB_IMAGE_TIMEOUT_MS = 15000; // generation takes 3-15s; then fallback
+var thumbAttempt = 0;        // 0, 1, 2 = the 3 images per visitor per day
+var thumbTopicKey = '';      // topic|niche; a new topic resets attempt to 0
+var thumbRemaining = 3;
+var THUMB_IMAGE_TIMEOUT_MS = 30000; // FLUX takes a few seconds; then fallback
 
-// Per-niche image subject. {topic} is the video topic, {concept} is the
-// AI concept text. Every niche gets its own subject, never a hard-coded
-// dish, product, or game. "no text" is in every prompt so the AI does not
-// bake words into the picture (the canvas draws the text).
-var NICHE_IMAGE_SUBJECT = {
-  'general': 'clear photo of {topic}, one clear subject, bright, high quality',
-  'crime-scam': 'cinematic documentary still about {topic}, moody, dramatic lighting, no gore',
-  'finance': 'clean photo of money, budget and saving related to {topic}, coins and notes on a tidy desk, bright',
-  'cooking': 'appetising {topic} dish, food photography, overhead, steam, fresh, bright, restaurant quality',
-  'fitness': 'energetic person doing {topic}, mid-move, bright gym or home workout, action photo',
-  'tech': 'product photo of {topic}, clean studio background, hero shot, sharp detail',
-  'gaming': 'gameplay moment from {topic}, bold colours, dramatic game scene, character in action',
-  'education': 'clear photo illustrating {topic}, simple, bright, easy to understand',
-  'business': 'photo of a founder working on {topic}, clean office, laptop and notes, bright',
-  'history': 'cinematic historical scene about {topic}, period detail, archive photo style',
-  'travel': 'beautiful travel photo of {topic}, landscape and place hero, bright, vivid',
-  'custom': 'clear photo of {topic}, one clear subject, bright, high quality'
-};
-function thumbImagePrompt(){
-  var niche = 'general';
-  try { niche = document.getElementById('niche').value || 'general'; } catch(e){}
-  var topic = (document.getElementById('topic').value.trim() || 'your video topic');
-  var concept = parseThumbText();
-  var subject = NICHE_IMAGE_SUBJECT[niche] || NICHE_IMAGE_SUBJECT['general'];
-  var prompt = subject.replace('{topic}', topic);
-  // The concept text (e.g. "MELTS OFF BONE") describes the hook, not the
-  // picture; add it only as a short mood hint, never as words in the image.
-  if(concept && concept !== 'YOUR THUMBNAIL TEXT') prompt += ', mood: ' + concept.toLowerCase();
-  return prompt + ', photorealistic, 16:9, no text, no words, no letters, no watermark text';
-}
-function thumbImageUrl(){
-  var prompt = thumbImagePrompt();
-  return 'https://image.pollinations.ai/prompt/' + encodeURIComponent(prompt) +
-    '?width=1280&height=720&seed=' + thumbSeed + '&nologo=true&safe=true';
-}
 function setThumbStatus(msg){
   var el = document.getElementById('thumbStatus'); if(el) el.textContent = msg || '';
+}
+function updateRegenBtn(){
+  var b = document.getElementById('regenBtn'); if(!b) return;
+  var done = thumbAttempt >= 2 || thumbRemaining <= 0;
+  b.disabled = done;
+  b.textContent = done ? 'Regenerate image (limit reached)' : 'Regenerate image';
 }
 function parseThumbText(){
   // Look for "Text: ..." in the AI output (thumbnail concepts start there).
@@ -512,6 +482,7 @@ function drawThumbFlat(reason){
   x.fillStyle = accent; x.fillRect(0,0,1280,18);
   drawThumbText(x, lines, topic, layout);
   if(reason) setThumbStatus(reason);
+  updateRegenBtn();
 }
 function drawThumbText(x, lines, topic, layout){
   // White bold text with thick dark stroke + soft shadow, so it reads
@@ -547,8 +518,7 @@ function drawThumbText(x, lines, topic, layout){
   x.strokeStyle = 'rgba(0,0,0,0.7)'; x.lineWidth = 6;
   var topicLine = topic.toUpperCase().slice(0, 40);
   x.strokeText(topicLine, 60, y + 90); x.fillText(topicLine, 60, y + 90);
-  // Mock-up label top-right (bottom-right is where the Pollinations
-  // logo sits in the generated image).
+  // Mock-up label top-right.
   x.fillStyle = 'rgba(0,0,0,0.65)'; x.fillRect(760, 24, 496, 44);
   x.fillStyle = '#ffffff'; x.font = '700 26px Archivo, sans-serif'; x.textAlign = 'right';
   x.fillText('MOCK-UP - NOT A FINISHED THUMBNAIL', 1220, 56);
@@ -556,7 +526,7 @@ function drawThumbText(x, lines, topic, layout){
 function drawThumbWithImage(){
   var c = document.getElementById('thumbCanvas'); if(!c || !thumbImage) return;
   var x = c.getContext('2d');
-  // Cover-crop the image (source is about 1024x576) to 1280x720.
+  // Cover-crop the image to 1280x720 (source size varies by provider).
   var iw = thumbImage.naturalWidth || 1024, ih = thumbImage.naturalHeight || 576;
   var scale = Math.max(1280 / iw, 720 / ih);
   var dw = iw * scale, dh = ih * scale;
@@ -575,47 +545,74 @@ function drawThumbWithImage(){
   var lines = wrapThumbText(text, 16);
   var topic = (document.getElementById('topic').value.trim() || 'YOUR VIDEO');
   drawThumbText(x, lines, topic, thumbLayout % 3);
-  setThumbStatus('Image: AI-generated for this topic (Pollinations, free). Text is a mock-up, not a finished thumbnail.');
+  updateRegenBtn();
 }
-function drawThumb(){
+async function drawThumb(){
   var zone = document.getElementById('thumbZone'); if(zone) zone.style.display = 'block';
-  var key = thumbImagePrompt() + '|seed=' + thumbSeed;
-  // Reuse the loaded image if the prompt + seed have not changed.
+  var topic = (document.getElementById('topic').value.trim() || '');
+  var niche = 'general';
+  try { niche = document.getElementById('niche').value || 'general'; } catch(e){}
+  var curKey = topic + '|' + niche;
+  if(curKey !== thumbTopicKey){ thumbTopicKey = curKey; thumbAttempt = 0; thumbImage = null; thumbImageKey = ''; thumbImageState = 'idle'; }
+  var key = curKey + '|attempt=' + thumbAttempt;
+  // Reuse the loaded image if topic + niche + attempt have not changed.
   if(thumbImage && thumbImageState === 'ready' && thumbImageKey === key){
     drawThumbWithImage(); return;
   }
   // Show the flat layout immediately so the page never looks broken,
-  // then load the real image on top of it.
+  // then load the real image from the server on top of it.
   drawThumbFlat();
-  setThumbStatus('Loading thumbnail image... (AI image, a few seconds)');
+  if(!topic){ setThumbStatus('Enter a topic first, then the thumbnail image will load.'); return; }
+  setThumbStatus('Loading thumbnail image... (Cloudflare FLUX, a few seconds)');
   thumbImageState = 'loading';
-  if(thumbImageTimer) clearTimeout(thumbImageTimer);
-  var img = new Image();
-  img.crossOrigin = 'anonymous'; // required: without this the canvas is tainted and Download PNG fails
-  var done = false;
-  function fail(reason){
-    if(done) return; done = true;
+  var timer = setTimeout(function(){
+    if(thumbImageState !== 'loading') return;
     thumbImageState = 'failed';
-    drawThumbFlat('Image could not load (' + reason + '). Showing colour mock-up. Try "Regenerate image" in a minute - Pollinations free tier allows about 1 image per 45 seconds.');
+    drawThumbFlat('Image timed out after 30 seconds. Showing colour mock-up. Try "Regenerate image".');
+  }, THUMB_IMAGE_TIMEOUT_MS);
+  try {
+    var r = await fetch('/api/image', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({
+      topic: topic, niche: niche, attempt: thumbAttempt,
+      keyNumber: (document.getElementById('keyNumber') || {value:''}).value,
+      concept: parseThumbText()
+    })});
+    var data = await r.json().catch(function(){ return {}; });
+    clearTimeout(timer);
+    if(typeof data.remainingToday === 'number') thumbRemaining = data.remainingToday;
+    if(r.ok && data.ok && data.imageBase64){
+      var img = new Image();
+      img.onload = function(){
+        thumbImage = img; thumbImageKey = key; thumbImageState = 'ready';
+        drawThumbWithImage();
+        var src = data.source === 'openverse' ? 'stock photo (Openverse)' : 'Cloudflare FLUX';
+        setThumbStatus('Image: ' + src + ' for this topic. ' + thumbRemaining + ' image' + (thumbRemaining === 1 ? '' : 's') + ' left today. Text is a mock-up, not a finished thumbnail.' + (data.credit ? ' Credit: ' + data.credit : ''));
+      };
+      img.onerror = function(){
+        thumbImageState = 'failed';
+        drawThumbFlat('Image could not be shown. Showing colour mock-up.');
+      };
+      // Data URI, same-origin: the canvas is never tainted, Download PNG works.
+      img.src = 'data:' + (data.mime || 'image/jpeg') + ';base64,' + data.imageBase64;
+    } else {
+      thumbImageState = 'failed';
+      var msg = (data && data.message) ? data.message : 'Image unavailable right now.';
+      drawThumbFlat(msg + ' Showing colour mock-up.');
+    }
+  } catch(e){
+    clearTimeout(timer);
+    thumbImageState = 'failed';
+    drawThumbFlat('Could not reach the image server. Showing colour mock-up.');
   }
-  thumbImageTimer = setTimeout(function(){ fail('timed out after 15 seconds'); }, THUMB_IMAGE_TIMEOUT_MS);
-  img.onload = function(){
-    if(done) return; done = true;
-    clearTimeout(thumbImageTimer);
-    thumbImage = img; thumbImageKey = key; thumbImageState = 'ready';
-    drawThumbWithImage();
-  };
-  img.onerror = function(){
-    clearTimeout(thumbImageTimer);
-    fail('the image service was busy or blocked');
-  };
-  img.src = thumbImageUrl();
+  updateRegenBtn();
 }
 function regenThumbImage(){
-  // New seed = a different image for the same topic + concept.
-  // Note the Pollinations free tier: about 1 image per 45 seconds per
-  // visitor. Clicking too fast returns 402 and falls back to colour.
-  thumbSeed = Math.floor(Math.random() * 99999);
+  // Regenerate counts against the 3 images per visitor per day.
+  if(thumbAttempt >= 2 || thumbRemaining <= 0){
+    setThumbStatus('You have used your 3 thumbnail images for today. Please try again tomorrow.');
+    updateRegenBtn();
+    return;
+  }
+  thumbAttempt += 1;
   thumbImage = null; thumbImageKey = ''; thumbImageState = 'idle';
   drawThumb();
 }
