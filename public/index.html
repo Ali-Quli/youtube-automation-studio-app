@@ -122,10 +122,12 @@ footer{background:var(--dark);color:#fff;padding:28px 0;margin-top:20px}
 </section>
 <div id="thumbZone" style="display:none;margin-top:16px">
 <h2>Thumbnail <em>mock-up</em></h2>
-<p class="small">Live 1280x720 mock-up from the AI concept. Mock-up only, not a finished thumbnail. Download it as a PNG, or shuffle the layout.</p>
+<p class="small">Live 1280x720 mock-up from the AI concept, with a real AI-generated image for your topic. Mock-up only, not a finished thumbnail. The image is generated free by Pollinations (no key, no sign-up, small logo in the corner, about 1 image per 45 seconds per visitor). Download it as a PNG, shuffle the layout, or regenerate a different image.</p>
+<p class="small" id="thumbStatus"></p>
 <canvas id="thumbCanvas" width="1280" height="720"></canvas>
 <p style="margin-top:10px"><button class="btn secondary" onclick="downloadThumb()">Download PNG</button>
-<button class="btn secondary" onclick="shuffleThumb()">Shuffle layout</button></p>
+<button class="btn secondary" onclick="shuffleThumb()">Shuffle layout</button>
+<button class="btn secondary" onclick="regenThumbImage()">Regenerate image</button></p>
 </div>
 </section>
 <section>
@@ -407,56 +409,68 @@ function addToPipeline(){
   p.appendChild(d);
   setStatus('Added to pipeline: ' + topic, 'ok');
 }
-function drawThumb(){
-  // Mock-up only: renders the FIRST concept's text from the AI output
-  // (a line starting with "Text:"), never hard-coded words. If it cannot
-  // parse a concept, it renders a neutral placeholder, not a scam word.
-  // M2: Shuffle rotates through 3 distinct layouts (thumbLayout % 3):
-  // 0 dark + yellow text left, 1 light paper + dark text centred,
-  // 2 teal + white text right. Font size is shrunk with measureText so
-  // long words never overflow the 1280px canvas.
-  var zone = document.getElementById('thumbZone'); zone.style.display = 'block';
-  var c = document.getElementById('thumbCanvas'); var x = c.getContext('2d');
-  var text = parseThumbText();
-  var lines = wrapThumbText(text, 16);
-  var topic = (document.getElementById('topic').value.trim() || 'YOUR VIDEO');
-  var layout = thumbLayout % 3;
-  var bg, accent, bar, main, sub;
-  if(layout === 1){
-    bg = '#fff8ec'; accent = '#e5322d'; bar = '#0e9a8b'; main = '#141414'; sub = '#444444';
-  } else if(layout === 2){
-    bg = '#0e9a8b'; accent = '#ffc531'; bar = '#e5322d'; main = '#ffffff'; sub = '#e8f5f3';
-  } else {
-    bg = '#101010'; accent = '#ffc531'; bar = '#e5322d'; main = '#ffc531'; sub = '#e8e8e8';
-  }
-  x.fillStyle = bg; x.fillRect(0,0,1280,720);
-  x.fillStyle = bar; x.fillRect(0,0,1280,18);
-  // Shrink the font until the longest line fits inside the canvas.
-  var size = lines.length > 2 ? 100 : 130;
-  x.font = '900 ' + size + 'px Archivo, sans-serif';
-  var widest = 0;
-  lines.forEach(function(line){ widest = Math.max(widest, x.measureText(line).width); });
-  while(widest > 1160 && size > 40){
-    size -= 10;
-    x.font = '900 ' + size + 'px Archivo, sans-serif';
-    widest = 0;
-    lines.forEach(function(line){ widest = Math.max(widest, x.measureText(line).width); });
-  }
-  x.fillStyle = main;
-  x.textAlign = layout === 1 ? 'center' : (layout === 2 ? 'right' : 'left');
-  var xPos = layout === 1 ? 640 : (layout === 2 ? 1220 : 60);
-  var y = 280;
-  lines.forEach(function(line){ x.fillText(line, xPos, y); y += size + 10; });
-  x.fillStyle = accent; x.fillRect(layout === 2 ? 800 : 60, y + 20, 420, 14);
-  x.fillStyle = sub; x.font = '700 34px Archivo, sans-serif';
-  x.textAlign = 'left';
-  x.fillText(topic.toUpperCase().slice(0, 40), 60, y + 90);
-  x.fillStyle = layout === 1 ? '#141414' : '#ffffff'; x.font = '700 26px Archivo, sans-serif'; x.textAlign = 'right';
-  x.fillText('MOCK-UP - NOT A FINISHED THUMBNAIL', 1220, 690);
+// --- Thumbnail image: REAL image, not flat colour ---
+// Source: Pollinations Classic API, image.pollinations.ai, free, no key,
+// no sign-up. Verified 2026-12-05 by curl: HTTP 200, Content-Type
+// image/jpeg, Access-Control-Allow-Origin: * (so crossOrigin='anonymous'
+// keeps the canvas un-tainted and Download PNG / toDataURL works).
+// Anonymous limit: 1 image at a time, at least 45 seconds apart per IP,
+// otherwise 402. Returned size is capped at about 1024x576 for a 16:9
+// request (area cap), drawn here cover-cropped to 1280x720.
+// A small "pollinations.ai" logo stays in the bottom-right corner of the
+// generated image (nologo=true does not remove it for anonymous users).
+// The mock-up label is therefore drawn top-right, not bottom-right.
+// GENERIC, not Biryani-only: the image prompt is built from topic +
+// niche + AI concept for every generation, see thumbImagePrompt().
+// Fallback chain: Pollinations image -> flat-colour layout (never broken).
+var thumbSeed = Math.floor(Math.random() * 99999);
+var thumbImage = null;       // loaded Image, or null
+var thumbImageKey = '';      // prompt+seed the loaded image belongs to
+var thumbImageState = 'idle'; // idle | loading | ready | failed
+var thumbImageTimer = null;
+var THUMB_IMAGE_TIMEOUT_MS = 15000; // generation takes 3-15s; then fallback
+
+// Per-niche image subject. {topic} is the video topic, {concept} is the
+// AI concept text. Every niche gets its own subject, never a hard-coded
+// dish, product, or game. "no text" is in every prompt so the AI does not
+// bake words into the picture (the canvas draws the text).
+var NICHE_IMAGE_SUBJECT = {
+  'general': 'clear photo of {topic}, one clear subject, bright, high quality',
+  'crime-scam': 'cinematic documentary still about {topic}, moody, dramatic lighting, no gore',
+  'finance': 'clean photo of money, budget and saving related to {topic}, coins and notes on a tidy desk, bright',
+  'cooking': 'appetising {topic} dish, food photography, overhead, steam, fresh, bright, restaurant quality',
+  'fitness': 'energetic person doing {topic}, mid-move, bright gym or home workout, action photo',
+  'tech': 'product photo of {topic}, clean studio background, hero shot, sharp detail',
+  'gaming': 'gameplay moment from {topic}, bold colours, dramatic game scene, character in action',
+  'education': 'clear photo illustrating {topic}, simple, bright, easy to understand',
+  'business': 'photo of a founder working on {topic}, clean office, laptop and notes, bright',
+  'history': 'cinematic historical scene about {topic}, period detail, archive photo style',
+  'travel': 'beautiful travel photo of {topic}, landscape and place hero, bright, vivid',
+  'custom': 'clear photo of {topic}, one clear subject, bright, high quality'
+};
+function thumbImagePrompt(){
+  var niche = 'general';
+  try { niche = document.getElementById('niche').value || 'general'; } catch(e){}
+  var topic = (document.getElementById('topic').value.trim() || 'your video topic');
+  var concept = parseThumbText();
+  var subject = NICHE_IMAGE_SUBJECT[niche] || NICHE_IMAGE_SUBJECT['general'];
+  var prompt = subject.replace('{topic}', topic);
+  // The concept text (e.g. "MELTS OFF BONE") describes the hook, not the
+  // picture; add it only as a short mood hint, never as words in the image.
+  if(concept && concept !== 'YOUR THUMBNAIL TEXT') prompt += ', mood: ' + concept.toLowerCase();
+  return prompt + ', photorealistic, 16:9, no text, no words, no letters, no watermark text';
+}
+function thumbImageUrl(){
+  var prompt = thumbImagePrompt();
+  return 'https://image.pollinations.ai/prompt/' + encodeURIComponent(prompt) +
+    '?width=1280&height=720&seed=' + thumbSeed + '&nologo=true&safe=true';
+}
+function setThumbStatus(msg){
+  var el = document.getElementById('thumbStatus'); if(el) el.textContent = msg || '';
 }
 function parseThumbText(){
   // Look for "Text: ..." in the AI output (thumbnail concepts start there).
-  // M2: stop at the ' - ' delimiter, not at the end of the line — the
+  // Stop at the ' - ' delimiter, not at the end of the line — the
   // concept line continues with " - main subject, background, ..." and
   // that description is not thumbnail text.
   var src = lastText || document.getElementById('output').textContent || '';
@@ -482,10 +496,136 @@ function wrapThumbText(text, maxChars){
   if(cur) lines.push(cur.trim());
   return lines.slice(0, 3);
 }
-function shuffleThumb(){ thumbLayout++; drawThumb(); }
+function drawThumbFlat(reason){
+  // Old flat-colour layout, kept ONLY as the fallback when the image
+  // cannot load. Text is white bold with a thick dark stroke (per
+  // Constantin's thumbnail craft rules, no flat yellow main text).
+  var c = document.getElementById('thumbCanvas'); if(!c) return;
+  var x = c.getContext('2d');
+  var text = parseThumbText();
+  var lines = wrapThumbText(text, 16);
+  var topic = (document.getElementById('topic').value.trim() || 'YOUR VIDEO');
+  var layout = thumbLayout % 3;
+  var bg = layout === 1 ? '#fff8ec' : (layout === 2 ? '#0e9a8b' : '#101010');
+  var accent = layout === 1 ? '#e5322d' : '#ffc531';
+  x.fillStyle = bg; x.fillRect(0,0,1280,720);
+  x.fillStyle = accent; x.fillRect(0,0,1280,18);
+  drawThumbText(x, lines, topic, layout);
+  if(reason) setThumbStatus(reason);
+}
+function drawThumbText(x, lines, topic, layout){
+  // White bold text with thick dark stroke + soft shadow, so it reads
+  // over a photo at full size and at 160px wide. Font shrinks with
+  // measureText until the longest line fits inside 1160px.
+  var size = lines.length > 2 ? 100 : 130;
+  x.font = '900 ' + size + 'px Archivo, sans-serif';
+  var widest = 0;
+  lines.forEach(function(line){ widest = Math.max(widest, x.measureText(line).width); });
+  while(widest > 1160 && size > 40){
+    size -= 10;
+    x.font = '900 ' + size + 'px Archivo, sans-serif';
+    widest = 0;
+    lines.forEach(function(line){ widest = Math.max(widest, x.measureText(line).width); });
+  }
+  x.textAlign = layout === 1 ? 'center' : (layout === 2 ? 'right' : 'left');
+  var xPos = layout === 1 ? 640 : (layout === 2 ? 1220 : 60);
+  var y = 430;
+  x.lineJoin = 'round';
+  x.shadowColor = 'rgba(0,0,0,0.55)'; x.shadowBlur = 18; x.shadowOffsetY = 6;
+  lines.forEach(function(line){
+    x.strokeStyle = 'rgba(0,0,0,0.85)'; x.lineWidth = Math.max(10, size / 9);
+    x.strokeText(line, xPos, y);
+    x.fillStyle = '#ffffff'; x.fillText(line, xPos, y);
+    y += size + 10;
+  });
+  x.shadowColor = 'rgba(0,0,0,0)'; x.shadowBlur = 0; x.shadowOffsetY = 0;
+  // Accent bar + topic line, in the same layout position as the text.
+  var barX = layout === 1 ? 430 : (layout === 2 ? 800 : 60);
+  x.fillStyle = '#e5322d'; x.fillRect(barX, y + 20, 420, 14);
+  x.fillStyle = '#ffffff'; x.font = '700 34px Archivo, sans-serif';
+  x.textAlign = 'left';
+  x.strokeStyle = 'rgba(0,0,0,0.7)'; x.lineWidth = 6;
+  var topicLine = topic.toUpperCase().slice(0, 40);
+  x.strokeText(topicLine, 60, y + 90); x.fillText(topicLine, 60, y + 90);
+  // Mock-up label top-right (bottom-right is where the Pollinations
+  // logo sits in the generated image).
+  x.fillStyle = 'rgba(0,0,0,0.65)'; x.fillRect(760, 24, 496, 44);
+  x.fillStyle = '#ffffff'; x.font = '700 26px Archivo, sans-serif'; x.textAlign = 'right';
+  x.fillText('MOCK-UP - NOT A FINISHED THUMBNAIL', 1220, 56);
+}
+function drawThumbWithImage(){
+  var c = document.getElementById('thumbCanvas'); if(!c || !thumbImage) return;
+  var x = c.getContext('2d');
+  // Cover-crop the image (source is about 1024x576) to 1280x720.
+  var iw = thumbImage.naturalWidth || 1024, ih = thumbImage.naturalHeight || 576;
+  var scale = Math.max(1280 / iw, 720 / ih);
+  var dw = iw * scale, dh = ih * scale;
+  x.drawImage(thumbImage, (1280 - dw) / 2, (720 - dh) / 2, dw, dh);
+  // Dark gradient at the bottom (and a light one at the top) so the
+  // white text reads over any photo, bright or dark.
+  var g = x.createLinearGradient(0, 300, 0, 720);
+  g.addColorStop(0, 'rgba(0,0,0,0)');
+  g.addColorStop(1, 'rgba(0,0,0,0.72)');
+  x.fillStyle = g; x.fillRect(0, 300, 1280, 420);
+  var g2 = x.createLinearGradient(0, 0, 0, 110);
+  g2.addColorStop(0, 'rgba(0,0,0,0.35)');
+  g2.addColorStop(1, 'rgba(0,0,0,0)');
+  x.fillStyle = g2; x.fillRect(0, 0, 1280, 110);
+  var text = parseThumbText();
+  var lines = wrapThumbText(text, 16);
+  var topic = (document.getElementById('topic').value.trim() || 'YOUR VIDEO');
+  drawThumbText(x, lines, topic, thumbLayout % 3);
+  setThumbStatus('Image: AI-generated for this topic (Pollinations, free). Text is a mock-up, not a finished thumbnail.');
+}
+function drawThumb(){
+  var zone = document.getElementById('thumbZone'); if(zone) zone.style.display = 'block';
+  var key = thumbImagePrompt() + '|seed=' + thumbSeed;
+  // Reuse the loaded image if the prompt + seed have not changed.
+  if(thumbImage && thumbImageState === 'ready' && thumbImageKey === key){
+    drawThumbWithImage(); return;
+  }
+  // Show the flat layout immediately so the page never looks broken,
+  // then load the real image on top of it.
+  drawThumbFlat();
+  setThumbStatus('Loading thumbnail image... (AI image, a few seconds)');
+  thumbImageState = 'loading';
+  if(thumbImageTimer) clearTimeout(thumbImageTimer);
+  var img = new Image();
+  img.crossOrigin = 'anonymous'; // required: without this the canvas is tainted and Download PNG fails
+  var done = false;
+  function fail(reason){
+    if(done) return; done = true;
+    thumbImageState = 'failed';
+    drawThumbFlat('Image could not load (' + reason + '). Showing colour mock-up. Try "Regenerate image" in a minute - Pollinations free tier allows about 1 image per 45 seconds.');
+  }
+  thumbImageTimer = setTimeout(function(){ fail('timed out after 15 seconds'); }, THUMB_IMAGE_TIMEOUT_MS);
+  img.onload = function(){
+    if(done) return; done = true;
+    clearTimeout(thumbImageTimer);
+    thumbImage = img; thumbImageKey = key; thumbImageState = 'ready';
+    drawThumbWithImage();
+  };
+  img.onerror = function(){
+    clearTimeout(thumbImageTimer);
+    fail('the image service was busy or blocked');
+  };
+  img.src = thumbImageUrl();
+}
+function regenThumbImage(){
+  // New seed = a different image for the same topic + concept.
+  // Note the Pollinations free tier: about 1 image per 45 seconds per
+  // visitor. Clicking too fast returns 402 and falls back to colour.
+  thumbSeed = Math.floor(Math.random() * 99999);
+  thumbImage = null; thumbImageKey = ''; thumbImageState = 'idle';
+  drawThumb();
+}
+function shuffleThumb(){ thumbLayout++; if(thumbImage && thumbImageState === 'ready') drawThumbWithImage(); else drawThumb(); }
 function downloadThumb(){
   var c = document.getElementById('thumbCanvas');
-  var a = document.createElement('a'); a.download = 'thumbnail-1280x720.png'; a.href = c.toDataURL('image/png'); a.click();
+  var a = document.createElement('a'); a.download = 'thumbnail-1280x720.png';
+  try { a.href = c.toDataURL('image/png'); }
+  catch(e){ setThumbStatus('Download blocked: the canvas is tainted (image loaded without CORS). Try Regenerate image.'); return; }
+  a.click();
 }
 buildRoster();
 onNicheChange();
