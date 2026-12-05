@@ -12,8 +12,9 @@ Everything here is **$0 only**:
 
 | File | What it does |
 |---|---|
-| `public/index.html` | The whole site: 8 experts, pipeline, upload checklist, EN/ES/UR, thumbnail mock-up. No key input anywhere. Calls `POST /api/generate`. |
+| `public/index.html` | The whole site: 8 experts, pipeline, upload checklist, EN/ES/UR, thumbnail mock-up. No key input anywhere. Calls `POST /api/generate` and `POST /api/image`. |
 | `api/generate.js` | Vercel Serverless Function. Holds the 8 expert rulebooks, calls Gemini with the server key, and returns the text. Rate-limits visitors to protect the free quota (5/day per visitor, 10 attempts/hour, 400/day global cap). |
+| `api/image.js` | Vercel Serverless Function. Thumbnail images: calls Cloudflare Workers AI (FLUX.1 schnell, free tier, no card) with the server token, checks the status before returning anything, falls back to Openverse stock photos, then to flat colour. Rate limit 3 images/visitor/day, 150/day global. |
 | `api/niches.js` | Niche rulebooks: 11 niches (General, Crime/Scam, legit Finance, Cooking, Fitness, Tech, Gaming, Education, Business, History, Travel) plus Custom. Each holds tone, trigger set, title format, thumbnail rule, script structure, visual style, and 2-3 examples. The server composes each expert prompt as universal layer + niche rulebook. |
 | `vercel.json` | Minimal Vercel config. |
 | `package.json` | Minimal, zero dependencies. |
@@ -63,8 +64,24 @@ Everything here is **$0 only**:
 1. Open your new link — it will look like `https://youtube-automation-studio-app.vercel.app`.
 2. Type your own topic (the topic field starts empty — there is no default), pick a niche, pick **Script Writer**, press **Generate with AI**.
 3. You should see fresh Gemini output in 10–30 seconds, labelled "Written by Gemini for: ...".
-4. Try **Thumbnail Artist** (check the 1280×720 mock-up draws) and **Title & Hook Smith**.
+4. Try **Thumbnail Artist** (check the 1280×720 mock-up draws a real image) and **Title & Hook Smith**.
 5. If you see the template version instead, check Step 4: the most common cause is the environment variable name being wrong — it must be exactly `GEMINI_API_KEY`. After fixing it, go to **Deployments → … → Redeploy**.
+
+### Step 4b — Thumbnail images: add Cloudflare FLUX (free, no card)
+
+Without this step, thumbnails fall back to the flat-colour layout (and to an Openverse stock photo when one is found). With it, visitors get a real AI image, 3 per visitor per day.
+
+1. Go to dash.cloudflare.com and sign up free with an email address. **No card is needed.** The free plan includes 10,000 Workers AI neurons per day, resetting at 00:00 UTC. At about 57 neurons per FLUX image, that is about 173 images per day. When the neurons run out, requests fail with an error — there is no overage charge on the free plan.
+2. In the Cloudflare dashboard, open **Workers AI** (left sidebar, under AI), then **Use REST API** → **Create a Workers AI API Token** → **Create API Token**. Copy the token.
+3. Copy your **Account ID**: it is shown in the dashboard URL and on the Workers AI page (a long hex string).
+4. In Vercel, open your project → **Settings → Environment Variables** and add both, for Production (and Preview if you use it):
+   - Name: `CLOUDFLARE_ACCOUNT_ID` — Value: your Account ID
+   - Name: `CLOUDFLARE_API_TOKEN` — Value: your Workers AI API token
+   Do NOT put them in any file or in GitHub.
+5. Redeploy (Deployments → … → Redeploy).
+6. Test it: open the site, pick **Thumbnail Artist**, topic **Aromatic Biryani**, niche **Cooking**, press Generate, then wait a few seconds. A real Biryani plate photo should appear behind the text. Press **Regenerate image** once — it should give a different image and say "2 images left today". A third Regenerate uses the last one; a fourth is blocked with a clear message.
+
+**How the image limit works:** 3 images per visitor per day, counted on attempt, so Regenerate counts. Global cap 150 Cloudflare images per day in the code, leaving headroom under the ~173/day free allowance. If Cloudflare is out of quota or not configured, the server tries an Openverse stock photo (no key), and if that also fails it draws the flat-colour layout with a note — never an error image. Pollinations was removed on 2026-12-06 because it returned its 402 limit message baked into the image itself. Gemini image generation is NOT used: it has no free tier ($0.0336/image, billing required) and is parked as a paid feature.
 
 ### Step 6 — Share it
 Share the `*.vercel.app` link. Visitors need nothing — no key, no account.
@@ -73,6 +90,8 @@ Share the `*.vercel.app` link. Visitors need nothing — no key, no account.
 
 - **Vercel Hobby (free):** 100 GB bandwidth/month, 100 serverless invocations/day on the free tier as published by Vercel (limits change — check your Vercel dashboard). Plenty for sharing with a small audience, not for thousands of users a day.
 - **Gemini free tier:** free use of `gemini-3.5-flash-lite` (fallbacks: `gemini-3.1-flash-lite`, then `gemini-3.8-flash`) with per-project caps shown in AI Studio. When the quota runs out, visitors get a friendly "quota used up" message and the template version — the site never shows a raw error page.
+- **Cloudflare Workers AI free tier (thumbnail images):** 10,000 neurons/day, no card, about 173 FLUX images/day. The code caps it at 150/day globally and 3 images/visitor/day. When the neurons run out, thumbnails fall back to Openverse stock, then to flat colour.
+- **Gemini image generation is NOT used:** no free tier, $0.0336/image, billing required. Parked as a paid feature.
 - **If traffic grows:** first, lower the daily limit in `api/generate.js` (change `5` to a smaller number). Later, either add a paid Gemini tier (you pay only for what is used) or switch heavy users to BYOK. Do not put a key in public code to work around a limit.
 
 ## Optional: persistent rate limiting with Upstash (free, no card)
@@ -105,6 +124,8 @@ When you buy a domain (~$11/year, you buy it yourself — I never buy domains):
 | "Server AI key was rejected (400/403)" | The key is wrong or was revoked. Create a fresh key in AI Studio and replace it in Vercel. |
 | "Daily limit reached" | You or a visitor hit 5/day. Wait until tomorrow, or lower/raise the limit in `api/generate.js`. |
 | "Quota used up" from Gemini (429) | Free Gemini quota for the day is used. Wait, or use the template version. |
+| Thumbnail shows flat colour, no image | Cloudflare not configured (add `CLOUDFLARE_ACCOUNT_ID` + `CLOUDFLARE_API_TOKEN`, Step 4b), or the free image quota is used up, or Openverse found no photo. The flat layout is the honest fallback, not a bug. |
+| "You have used your 3 thumbnail images for today" | Image limit reached (3/day per visitor, Regenerate counts). Wait until tomorrow. |
 | 404 on the site | Files are in a subfolder in the repo, or `public/index.html` is missing. Move them to the repo root. |
 | Vercel says "No framework detected" | That is fine — choose **Other** and Deploy. |
 
