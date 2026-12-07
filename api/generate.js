@@ -65,7 +65,10 @@ Rules:
 - Include a chapter plan at the top with timestamps starting at 00:00, based on the script you write. Never invent timestamps that do not match the sections.
 - Include a scene-by-scene image plan after the script: one scene per section, in the visual / scene style from the niche rulebook, 16:9.
 - If a key number / amount is given, use it consistently and correctly, in the way that fits the niche (time, price, days, reps, or money). If none is given, do NOT invent one. Do not invent dates, amounts, or quotes. If you are unsure of a fact, say so in brackets [verify before publishing] instead of guessing.
-- Output format: CHAPTERS first, then FULL NARRATION, then SCENE IMAGE PROMPTS.`
+- Output format: TITLE first, then THUMBNAIL TEXT, then CHAPTERS, then FULL NARRATION, then SCENE IMAGE PROMPTS.
+- TITLE and THUMBNAIL TEXT are MANDATORY on every script, in every niche, with no exceptions. They are the first two lines of every output, before the chapters:
+  TITLE: one title that follows the title format from the NICHE RULEBOOK, under about 60 characters, using the key number / amount only in the way that fits the niche.
+  THUMBNAIL TEXT: 2-4 words only, following the thumbnail rule from the NICHE RULEBOOK, self-explanatory in 1 second, NEVER repeating the video title. Never output a script without these two lines.`
   },
   'thumbnail-artist': {
     name: 'Thumbnail Artist',
